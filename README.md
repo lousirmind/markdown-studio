@@ -18,6 +18,8 @@
 - 📑 **智能目录大纲 (TOC)**：随正文滚动自动高亮追踪当前章节，支持一键点击平滑定位。
 - 🧩 **高解耦架构**：后端服务各司其职，严禁交叉引用，全部通过统一门面 `DesktopBridge` 与前端交互。
 
+- 📐 **宽度自适应**：阅读、即时、分屏预览统一遵循「文档最大阅读宽度」设置（可选 100% 铺满窗口），窗口缩放与改设置即时生效。
+
 ---
 
 ## 🚀 快速启动
@@ -46,7 +48,7 @@ python3 main.py ./sample/welcome.md
 ./packaging/build_app.command
 ```
 
-产物：`dist/Markdown Studio.app`（可拖入 /Applications），以及 `dist/Markdown Studio-1.1.1.zip`。
+产物：`dist/Markdown Studio.app`（可拖入 /Applications），以及 `dist/Markdown Studio-1.1.2.zip`。
 打包后可做无界面自检：
 
 ```bash

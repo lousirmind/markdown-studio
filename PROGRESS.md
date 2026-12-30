@@ -1,20 +1,27 @@
 # 开发进度与路线图
 
-> 记录当前交付状态、质量基线、已知限制与后续计划。更新于 2026-11-11。
+> 记录当前交付状态、质量基线、已知限制与后续计划。更新于 2026-12-30。
 
-## 当前状态（2026-11-11）
+## 当前状态（2026-12-30）
 
 | 项目 | 状态 |
 | :--- | :--- |
-| 版本 | **v1.1.1**（含查找高亮、Finder 双击/打开方式修复） |
-| 本地应用 | `/Applications/Markdown Studio.app`（1.1.1，已替换旧版） |
+| 版本 | **v1.1.2**（阅读/即时/分屏预览宽度自适应修复） |
+| 本地应用 | `/Applications/Markdown Studio.app`（1.1.2，已替换旧版） |
 | GitHub 仓库 | https://github.com/lousirmind/markdown-studio |
-| 最新提交 | `4c6fef8 fix(finder): 支持 Finder 双击与打开方式打开 Markdown 文档（v1.1.1）` |
-| 发布 | [v1.1.1](https://github.com/lousirmind/markdown-studio/releases/tag/v1.1.1) / [v1.1.0](https://github.com/lousirmind/markdown-studio/releases/tag/v1.1.0) |
+| 最新提交 | `a408da4` |
+| 发布 | [v1.1.2](https://github.com/lousirmind/markdown-studio/releases/tag/v1.1.2) / [v1.1.1](https://github.com/lousirmind/markdown-studio/releases/tag/v1.1.1) / [v1.1.0](https://github.com/lousirmind/markdown-studio/releases/tag/v1.1.0) |
 | 工作区 | 干净（dist/build 均被忽略，不入库） |
 | 下一步 | 等待 T9 七个决策点确认后，从 T9-0 开工 |
 
-### 本轮会话完成清单
+### 本轮会话完成清单（v1.1.2，2026-12-30）
+
+1. 修复阅读、即时（IR）、分屏右栏预览内容宽度不随窗口缩放的问题
+2. 三种模式统一应用「文档最大阅读宽度」设置；`100%` 铺满窗口、px 值封顶
+3. 偏好变化即时同步 Vditor 预览 max-width / IR 侧边距，不重载文档、不重建实例
+4. 打包 v1.1.2、签名、GitHub 发布
+
+### 上一轮完成清单（v1.1.0 / v1.1.1）
 
 1. Finder 拖拽打开（文档/文件夹，图片仅粘贴）
 2. 图片灯箱显示修复 + 实时缩放百分比
@@ -33,10 +40,11 @@
 - 重新打包：`./packaging/build_app.command`，产物在 `dist/`
 
 
-## 当前版本：v1.1.1
+## 当前版本：v1.1.2
 
 | 能力 | 状态 | 提交 |
 | :--- | :--- | :--- |
+| 阅读 / 即时 / 分屏预览内容宽度自适应（遵循文档最大阅读宽度） | ✅ | `a408da4` |
 | Finder 拖拽打开（.md/.txt/文件夹；图片仅粘贴） | ✅ | `e03b757` |
 | 图片灯箱显示修复 + 实时缩放百分比 | ✅ | `2cfc3f7` |
 | 启动恢复上次标签与未保存内容 | ✅ | `e5aa391` |
@@ -114,6 +122,9 @@
 7. 同文档同步滚动/对照阅读属于 T9 之外？（推荐：单独立项）
 
 ## 发布记录
+
+- **v1.1.2**（2026-12-30）：修复阅读、即时（IR）、分屏右栏预览内容宽度不随窗口缩放的问题；三种模式统一应用「文档最大阅读宽度」设置（100% 铺满窗口、px 值封顶），运行中改设置即时生效。
+  - 安装包：`dist/Markdown Studio-1.1.2.zip`（arm64 / ad-hoc 签名）；发布：https://github.com/lousirmind/markdown-studio/releases/tag/v1.1.2
 
 - **v1.1.0**（2026-11-11）：7 项交互增强 + 查找高亮；构建 `dist/Markdown Studio.app`（74 MB），分发 zip 28 MB，arm64 / ad-hoc 签名。
 - **v1.1.1**（2026-11-11）：修复 Finder 双击/“打开方式”提示 “cannot open files in the Markdown Text format”；补全 `CFBundleDocumentTypes`（md/markdown/mdown Owner、txt Alternate）与 `application:openURLs:` 处理，支持启动时与运行中打开文档。
