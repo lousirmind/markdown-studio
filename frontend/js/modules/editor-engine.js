@@ -17,6 +17,15 @@
   let isRenderingReader = false;
   let renderDebounceTimer = null;
 
+  // Vditor preview width. Vditor 3.10.8 defaults preview.maxWidth to 800 and
+  // uses it both for .vditor-preview .vditor-reset max-width and for the
+  // IR/WYSIWYG side padding recomputed by its own resize listener.
+  const DEFAULT_VDITOR_PREVIEW_MAX_WIDTH = 800;
+  const FULL_WIDTH_VDITOR_PREVIEW_MAX_WIDTH = 100000;
+
+  // Latest preview.maxWidth value pushed to Vditor / its preview DOM.
+  let lastAppliedVditorPreviewMaxWidth = null;
+
   // TOC/MdEnhancer refresh debounce. 120ms keeps typing from rebuilding the
   // outline on every keystroke while staying well inside E2E wait budgets.
   const RENDER_DEBOUNCE_MS = 120;
@@ -39,6 +48,74 @@
   // Cache of absolute local image path -> { dataUrl, ts } for bridge reads.
   const imageDataUrlCache = new Map();
   const IMAGE_FAILURE_RETRY_MS = 10000;
+
+  /**
+   * Resolve the `preferences.maxWidth` value into a numeric Vditor
+   * preview.maxWidth. '100%' maps to a large number so content fills the
+   * available width; px values / bare numbers are used as-is; anything
+   * invalid falls back to Vditor's default of 800.
+   * @param {string|number|null|undefined} prefValue
+   * @returns {number}
+   */
+  function resolveVditorPreviewMaxWidth(prefValue) {
+    if (prefValue === null || prefValue === undefined) {
+      return DEFAULT_VDITOR_PREVIEW_MAX_WIDTH;
+    }
+    if (typeof prefValue === 'number') {
+      return Number.isFinite(prefValue) && prefValue > 0
+        ? prefValue
+        : DEFAULT_VDITOR_PREVIEW_MAX_WIDTH;
+    }
+    const raw = String(prefValue).trim().toLowerCase().replace(/\s+/g, '');
+    if (!raw) return DEFAULT_VDITOR_PREVIEW_MAX_WIDTH;
+    if (raw === '100%') return FULL_WIDTH_VDITOR_PREVIEW_MAX_WIDTH;
+    const match = raw.match(/^(\d+(?:\.\d+)?)(px)?$/);
+    if (!match) return DEFAULT_VDITOR_PREVIEW_MAX_WIDTH;
+    const num = parseFloat(match[1]);
+    return Number.isFinite(num) && num > 0 ? num : DEFAULT_VDITOR_PREVIEW_MAX_WIDTH;
+  }
+
+  /**
+   * Push the max-width preference into the existing Vditor instance without
+   * reloading content or recreating the instance. When the value changes after
+   * Vditor is ready, a synthetic window resize lets Vditor's own setPadding()
+   * recompute IR/WYSIWYG side padding from the updated options.
+   * @param {object} [prefs]
+   * @param {boolean} [force=false]
+   */
+  function syncVditorPreviewWidth(prefs, force) {
+    const p = prefs || getPreferences();
+    const px = resolveVditorPreviewMaxWidth(p.maxWidth);
+    const prevPx = lastAppliedVditorPreviewMaxWidth;
+    lastAppliedVditorPreviewMaxWidth = px;
+
+    if (!vditorInstance) return;
+
+    const vditor = vditorInstance.vditor;
+    if (vditor) {
+      if (!vditor.options) vditor.options = {};
+      if (!vditor.options.preview) vditor.options.preview = {};
+      vditor.options.preview.maxWidth = px;
+    }
+
+    let previewEl = null;
+    if (vditor && vditor.preview && vditor.preview.previewElement) {
+      previewEl = vditor.preview.previewElement;
+    } else if (vditorContainerEl) {
+      previewEl = vditorContainerEl.querySelector('.vditor-preview .vditor-reset');
+    }
+    if (previewEl) {
+      previewEl.style.maxWidth = px + 'px';
+    }
+
+    if (isVditorReady && (force || prevPx !== px)) {
+      try {
+        window.dispatchEvent(new Event('resize'));
+      } catch (e) {
+        // ignore resize dispatch failures
+      }
+    }
+  }
 
   /**
    * Normalize a local filesystem path: collapses '.', '..' and duplicate
@@ -321,8 +398,10 @@
 
   /**
    * Signature of everything that changes reader preview output.
-   * fontSize / maxWidth / centered are pure CSS (Appearance module) and are
-   * deliberately excluded, so preference changes never re-run Vditor.preview.
+   * fontSize / maxWidth / centered are pure CSS (Appearance module) in reader
+   * mode (maxWidth only affects Vditor editor modes, updated in place via
+   * syncVditorPreviewWidth) and are deliberately excluded, so preference
+   * changes never re-run Vditor.preview.
    */
   function getReaderRenderSignature(markdownText, isDark, prefs, filePath) {
     const text = typeof markdownText === 'string' ? markdownText : '';
@@ -591,6 +670,8 @@
     const prefs = getPreferences();
     const isDark = isDarkTheme(prefs);
     const value = typeof initialContent === 'string' ? initialContent : '';
+    const previewMaxWidth = resolveVditorPreviewMaxWidth(prefs.maxWidth);
+    lastAppliedVditorPreviewMaxWidth = previewMaxWidth;
 
     vditorInstance = new window.Vditor(vditorContainerEl, {
       cdn: './vendor/vditor',
@@ -607,6 +688,7 @@
         enable: false,
       },
       preview: {
+        maxWidth: previewMaxWidth,
         theme: {
           current: isDark ? 'dark' : 'classic',
         },
@@ -670,6 +752,9 @@
       after() {
         isVditorReady = true;
         hideVditorEditModeButton();
+        // Re-apply the current width preference in case it changed while the
+        // instance was still booting.
+        syncVditorPreviewWidth(getPreferences());
 
         const activeTab = getActiveTabSafe();
         const targetContent = pendingContent !== null
@@ -881,6 +966,7 @@
               window.matchMedia &&
               window.matchMedia('(prefers-color-scheme: dark)').matches);
           this.setTheme(isDark, preferences.codeTheme);
+          syncVditorPreviewWidth(preferences);
         });
 
         window.AppBus.on('editor:scroll-to', ({ scrollTop, selector, headingText }) => {
